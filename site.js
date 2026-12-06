@@ -499,10 +499,38 @@ function setupSceneMotion() {
 }
 
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const leafSvgMarkup = '<svg viewBox="0 0 24 34" focusable="false"><path class="wind-leaf-shape" d="M19 3C9 3 2 11 4 19c1 5 5 7 9 4C20 18 21 10 19 3Z"/><path class="wind-leaf-vein" d="M3 30C8 23 13 14 18 5M8 22l-2-7M12 16l6-3"/></svg>';
+
+function setupHeroBreeze() {
+  if (page !== 'home') return;
+  const layer = $('[data-hero-breeze]');
+  const art = $('.hero-art');
+  if (!layer || !art) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  art.addEventListener('click', (event) => {
+    if (reduced.matches) return;
+    const rect = art.getBoundingClientRect();
+    const xPct = Math.min(84, Math.max(12, ((event.clientX - rect.left) / Math.max(1, rect.width)) * 100));
+    const yPct = Math.min(78, Math.max(14, ((event.clientY - rect.top) / Math.max(1, rect.height)) * 100));
+    for (let i = 0; i < 4; i += 1) {
+      const gust = element('span', 'breeze-gust-leaf');
+      const dx = 120 + i * 38 + Math.random() * 44;
+      const dy = -34 - i * 16 - Math.random() * 24;
+      gust.style.cssText = `--gust-x:${(xPct + (Math.random() * 6 - 3)).toFixed(1)}%;--gust-y:${(yPct + (Math.random() * 8 - 4)).toFixed(1)}%;--gust-size:${15 + i * 2}px;--gust-dx:${dx.toFixed(0)}px;--gust-dy:${dy.toFixed(0)}px;--gust-r0:${(-26 + i * 12)}deg;--gust-r1:${(32 + i * 16)}deg;--gust-dur:${1550 + i * 160}ms;--gust-delay:${i * 75}ms`;
+      gust.innerHTML = leafSvgMarkup;
+      gust.addEventListener('animationend', () => gust.remove(), { once: true });
+      layer.append(gust);
+    }
+  });
+}
+
 setupNavigation();
 setupSectionMarks();
 setupSceneMotion();
-if (page === 'home') renderHome();
+if (page === 'home') {
+  renderHome();
+  setupHeroBreeze();
+}
 if (page === 'articles') renderArticles();
 if (page === 'article') openArticleLink();
 if (page === 'post') {
