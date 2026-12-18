@@ -14,8 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=DM+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="../site.css?v=20261010-avatar-icons">
   <link rel="stylesheet" href="../article.css?v=20261123-diagram-dialog">
-  <script type="module" src="../site.js?v=20261218-mysql-notes" async></script>
-  <script type="module" src="../post-diagrams.js?v=20261123-dialog"></script>
+  <script type="module" src="../site.js?v=20261218-mysql-text" async></script>
   <link rel="stylesheet" href="../theme.css?v=20261029-dark-names">
 </head>
 <body data-page="post">
@@ -73,10 +72,6 @@
         <ul><li>直属于表空间的区有三种状态：<code>FREE</code>（全空闲）、<code>FREE_FRAG</code>（还有空页的碎片区）、<code>FULL_FRAG</code>（已写满的碎片区），各有一条链表；</li><li>真正划给某个段的完整区叫 <code>FSEG</code>，每个段再自己维护三条链表：<code>FREE</code>（归这个段但还没写过页的区）、<code>NOT_FULL</code>（写了一部分、还有空位的区）、<code>FULL</code>（已经写满的区）。</li></ul>
         <p>随着数据不断写入，区的状态会跟着变——比如一个全空的区被拿去当碎片区用，就要从 <code>FREE</code> 链表挪到 <code>FREE_FRAG</code> 链表；碎片区被各个段领满后，又要挪到 <code>FULL_FRAG</code> 链表；段里的未满区写满了，也得从 <code>NOT_FULL</code> 挪到 <code>FULL</code>。</p>
         <p>读到这里有两个特别容易混淆的细节，理清之后整个磁盘布局一下就通透了：</p>
-        <figure class="post-diagram">
-          <img src="../assets/diagrams/mysql-internals/tablespace-xdes-inode.png" width="2080" height="1100" loading="lazy" decoding="async" alt="表空间公共链表、XDES 卡片、INODE 账本与磁盘上纹丝不动的物理区之间的对应关系。">
-          <figcaption><span>链表里切换的是 40 字节的 XDES 卡片指针，物理上的区本身并不搬家。</span></figcaption>
-        </figure>
         <ul><li><strong>1. 在链表间“搬家”的不是区本身，是卡片。</strong> 听到“一个区从这条链表挪到那条链表”，很容易误以为 InnoDB 要把磁盘上整整 1MB（64 个页）的数据挪个地方。当然不是——物理上这 1MB 纹丝不动。InnoDB 给每个区都建了一张约 40 字节的档案卡片，叫 <code>XDES Entry</code>，上面记着所属段号、链表前后指针、当前状态，以及标明 64 个页谁空谁满的位图。前面说的那些链表，串起来的其实是这些小卡片；所谓区在链表间切换，改的只是这张 40 字节卡片的指针。而每个段也有一本叫 <code>INODE Entry</code> 的账本，一边记着领走的零散页号，一边挂着段内三条链表的入口。一句话总结：<strong>区的事问 XDES，段的事问 INODE</strong>。</li><li><strong>2. 两个</strong> <code>FREE</code> <strong>不是同一条链表。</strong> 表空间有一条 <code>FREE</code>，每个段自己也有一条 <code>FREE</code>，名字一样但不是一回事。表空间的 <code>FREE</code> 是还没分给任何人的公共空闲区，谁需要都能来领；段的 <code>FREE</code> 则是已经整区划给这个段、只是还没往里写过的专属区，别的段不能动。</li></ul>
       </section>
 
@@ -152,10 +147,6 @@ FROM (SELECT m2 + 1 AS m, n2 AS n FROM t2 WHERE m2 &gt; 2) AS t;</code></pre>
         <ul><li><strong>1. 把 LRU 拆成 young 和 old 两截</strong>（old 默认占 37%）。新从磁盘读进来的页先放进 old 区头部。这样预读进来却没人碰的页，就一直在 old 区里慢慢被淘汰，碰不到 young 区。</li><li><strong>2. 再加一道时间门槛</strong> <code>innodb_old_blocks_time</code>（默认 1000 毫秒）。光放进 old 区挡不住全表扫描，因为 InnoDB 规定“读页里一条记录就算访问一次该页”，全表扫描时同一页瞬间会被连续访问几十次，如果一访问就进 young，常用页还是会被顶掉。于是规定：<strong>从页在 old 区第一次被访问算起</strong>，1 秒内再怎么反复访问都不挪窝；只有超过 1 秒后再次被访问，才说明它真是个高频热页，挪到 young 区头部。</li></ul>
         <p>改过的缓存页叫<strong>脏页</strong>，不能直接丢掉腾位置。让我疑惑过的是：既然已经有了专门串起脏页的 <code>flush</code> 链表，为什么后台线程还要从 <code>LRU</code> 链表尾部去刷脏页？</p>
         <p>其实两条路径分工很清楚：</p>
-        <figure class="post-diagram">
-          <img src="../assets/diagrams/mysql-internals/buffer-pool-lru-flush.png" width="2000" height="1110" loading="lazy" decoding="async" alt="Buffer Pool 的 young/old 分区 LRU 链表，以及 BUF_FLUSH_LIST 与 BUF_FLUSH_LRU 两条刷脏页路径。">
-          <figcaption><span>young/old + 时间门槛防缓存污染，flush 与 LRU 尾部刷脏页各管一摊。</span></figcaption>
-        </figure>
         <ul><li><code>BUF_FLUSH_LIST</code> 从 <code>flush</code> 链表平时按系统忙闲慢慢把脏页写回磁盘，是在日常还债；</li><li><code>BUF_FLUSH_LRU</code> 定时扫 <code>LRU</code> 尾部把里面的脏页提前洗干净，是为了给淘汰铺路——等真没空闲页、要从 LRU 尾部腾位置时，如果尾部刚好是干净页可以直接复用；要是撞上脏页，用户线程就会被迫停下来同步刷盘（<code>BUF_FLUSH_SINGLE_PAGE</code>），直接拖慢线上请求。</li></ul>
         <p>另外，当 <code>innodb_buffer_pool_size</code> 达到 1G 以上时，可以拆成多个 Buffer Pool 实例，各自管自己的链表，减少高并发下的抢锁。我原本担心拆成多个实例后，找一个页是不是得把每个实例都翻一遍——其实不用，先用“表空间号 + 页号”直接算出这个页该落在哪一个实例，再去查那一个实例自己的哈希表就行了。</p>
       </section>
@@ -175,10 +166,6 @@ FROM (SELECT m2 + 1 AS m, n2 AS n FROM t2 WHERE m2 &gt; 2) AS t;</code></pre>
         <ul><li><strong>redo 日志（重做日志）管的是「持久性」——盯的是“内存和磁盘的落差”。</strong> 你可以把它想成一本<strong>物理施工流水账</strong>，记的是“哪个页、哪个位置改了哪几个字节”。它真正派上用场的窗口，恰恰是“事务已经提交，但改过的脏页还没来得及刷回磁盘”：此时如果断电，内存全丢，重启就靠 redo 把已提交的改动重做一遍。一旦脏页安稳落盘、checkpoint 往前推了，这部分 redo 就完成使命，可以被循环覆盖。</li><li><strong>undo 日志（回滚日志）管的是「原子性」和「并发读（MVCC）」——盯的是“事务提没提交”以及“还有没有并发事务要看旧版本”。</strong> 你可以把它想成<strong>逻辑上的“悔棋记录 + 历史快照档案”</strong>，记的是“怎么把这条记录撤回原样、它被改之前长什么样”。</li></ul>
         <p>为什么说 undo 不只在“数据未落盘”那段时间才用得上？看两个真实场景就清楚了：</p>
         <ul><li><strong>1. 事务还没提交，脏页可能早就提前落盘了。</strong> 内存不够用时，后台线程刷脏页并不会死等事务提交。如果此时事务执行 <code>ROLLBACK</code> 或者机器中途崩溃，磁盘的数据文件里甚至已经躺着这个未提交事务写进去的改动——这时依然要靠 undo 把它一步步撤销掉（而且 undo 自己也会记 redo 保护，确保崩溃重启后先把 undo 恢复出来，再去回滚未提交事务）。</li><li><strong>2. 事务已经提交、甚至数据已经落盘了，undo 也未必能立刻删。</strong> 如果刚才做的是 <code>UPDATE</code> 或 <code>DELETE</code>，提交之后，系统里可能还跑着更早开启的并发事务。按照隔离级别的要求，那些老事务不能看到你刚提交的新值，它们需要顺着版本链回去看修改之前的旧数据（MVCC）。只要还有活跃事务可能看得到旧版本，这些 undo 就必须继续留着，跟脏页落没落盘无关。</li></ul>
-        <figure class="post-diagram">
-          <img src="../assets/diagrams/mysql-internals/redo-vs-undo-lifecycle.png" width="2080" height="1066" loading="lazy" decoding="async" alt="redo 日志与 undo 日志在不同事务阶段的作用范围与生命周期对比。">
-          <figcaption><span>redo 盯的是内存与磁盘的落差，undo 盯的是事务是否提交与老 ReadView 是否还在。</span></figcaption>
-        </figure>
         <p>有了这个心智模型，再按“记什么 → 放哪 → 提交后怎么处理”往下看，整个 undo 机制就顺了：</p>
         <p><strong>1. 记什么？（每种操作对应的 undo）</strong></p>
         <ul><li><code>SELECT</code>：不修改数据，不写 undo。</li><li><code>INSERT</code>：主要记下这条记录的主键；将来要回滚，直接按主键把记录删掉即可。</li><li><code>DELETE</code>：事务提交前并不会真把记录从页里抹掉，只是打上 <code>delete mark</code>（删除标记）；对应的 undo 会记下旧的 <code>trx_id</code>、旧的 <code>roll_pointer</code> 以及索引列信息，回滚时把标记改回来就行。</li><li><code>UPDATE</code> <strong>（不改主键）</strong>：如果被改的列改前改后占用空间一样大，就在原记录上就地更新；长度变了就先把旧记录真正删掉再插新记录。这两种都会写一条更新 undo，记下被改列的旧值。</li><li><code>UPDATE</code> <strong>（改了主键）</strong>：拆成两步——旧记录打上 <code>delete mark</code>，再按新主键插入一条新记录，因此会写两条 undo（一条删除 undo，一条插入 undo）。</li></ul>
@@ -255,10 +242,5 @@ FROM (SELECT m2 + 1 AS m, n2 AS n FROM t2 WHERE m2 &gt; 2) AS t;</code></pre>
       <a class="footer-back-top" href="#top">回到顶部 ↑</a>
     </div></footer>
   </div>
-  <dialog id="post-diagram-dialog" class="post-diagram-dialog" aria-label="配图预览">
-    <form method="dialog">
-      <button type="submit" aria-label="关闭配图预览" autofocus>×</button>
-    </form>
-  </dialog>
 </body>
 </html>

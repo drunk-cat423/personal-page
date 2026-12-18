@@ -36,15 +36,7 @@ export const articles = [
           "随着数据不断写入，区的状态会跟着变——比如一个全空的区被拿去当碎片区用，就要从 `FREE` 链表挪到 `FREE_FRAG` 链表；碎片区被各个段领满后，又要挪到 `FULL_FRAG` 链表；段里的未满区写满了，也得从 `NOT_FULL` 挪到 `FULL`。",
           "读到这里有两个特别容易混淆的细节，理清之后整个磁盘布局一下就通透了：",
           "- **1. 在链表间“搬家”的不是区本身，是卡片。** 听到“一个区从这条链表挪到那条链表”，很容易误以为 InnoDB 要把磁盘上整整 1MB（64 个页）的数据挪个地方。当然不是——物理上这 1MB 纹丝不动。InnoDB 给每个区都建了一张约 40 字节的档案卡片，叫 `XDES Entry`，上面记着所属段号、链表前后指针、当前状态，以及标明 64 个页谁空谁满的位图。前面说的那些链表，串起来的其实是这些小卡片；所谓区在链表间切换，改的只是这张 40 字节卡片的指针。而每个段也有一本叫 `INODE Entry` 的账本，一边记着领走的零散页号，一边挂着段内三条链表的入口。一句话总结：**区的事问 XDES，段的事问 INODE**。\n- **2. 两个** `FREE` **不是同一条链表。** 表空间有一条 `FREE`，每个段自己也有一条 `FREE`，名字一样但不是一回事。表空间的 `FREE` 是还没分给任何人的公共空闲区，谁需要都能来领；段的 `FREE` 则是已经整区划给这个段、只是还没往里写过的专属区，别的段不能动。"
-        ],
-        "figure": {
-          "afterParagraph": 6,
-          "src": "../assets/diagrams/mysql-internals/tablespace-xdes-inode.png",
-          "alt": "表空间公共链表、XDES 卡片、INODE 账本与磁盘上纹丝不动的物理区之间的对应关系。",
-          "caption": "链表里切换的是 40 字节的 XDES 卡片指针，物理上的区本身并不搬家。",
-          "width": 2080,
-          "height": 1100
-        }
+        ]
       },
       {
         "id": "table-stats",
@@ -127,15 +119,7 @@ export const articles = [
           "其实两条路径分工很清楚：",
           "- `BUF_FLUSH_LIST` 从 `flush` 链表平时按系统忙闲慢慢把脏页写回磁盘，是在日常还债；\n- `BUF_FLUSH_LRU` 定时扫 `LRU` 尾部把里面的脏页提前洗干净，是为了给淘汰铺路——等真没空闲页、要从 LRU 尾部腾位置时，如果尾部刚好是干净页可以直接复用；要是撞上脏页，用户线程就会被迫停下来同步刷盘（`BUF_FLUSH_SINGLE_PAGE`），直接拖慢线上请求。",
           "另外，当 `innodb_buffer_pool_size` 达到 1G 以上时，可以拆成多个 Buffer Pool 实例，各自管自己的链表，减少高并发下的抢锁。我原本担心拆成多个实例后，找一个页是不是得把每个实例都翻一遍——其实不用，先用“表空间号 + 页号”直接算出这个页该落在哪一个实例，再去查那一个实例自己的哈希表就行了。"
-        ],
-        "figure": {
-          "afterParagraph": 5,
-          "src": "../assets/diagrams/mysql-internals/buffer-pool-lru-flush.png",
-          "alt": "Buffer Pool 的 young/old 分区 LRU 链表，以及 BUF_FLUSH_LIST 与 BUF_FLUSH_LRU 两条刷脏页路径。",
-          "caption": "young/old + 时间门槛防缓存污染，flush 与 LRU 尾部刷脏页各管一摊。",
-          "width": 2000,
-          "height": 1110
-        }
+        ]
       },
       {
         "id": "redo-and-trx-id",
@@ -171,15 +155,7 @@ export const articles = [
           "**4. 不能重用（或重用时）两种 undo 截然不同的去向**",
           "回到前面说的生命周期差异：",
           "- **insert undo**：提交后彻底没用。能重用时，下个事务直接从头**覆盖写**；不能重用时（超过 1 页或用满 3/4），直接释放对应的段，把 `undo slot` 改回 `FIL_NULL` 腾出来。\n- **update undo**：提交后还要给 MVCC 留着看旧版本。能重用时，下个事务不能覆盖，只能**追加写在旧 undo 后面**；不能重用时，`undo slot` 虽然同样归还成 `FIL_NULL`，但段不能立刻释放，而是把这组 undo 挂进 **History 链表**，直到系统确认最早的活跃 ReadView 再也不会访问这些旧版本，才由后台 `purge` 线程真正清理掉。"
-        ],
-        "figure": {
-          "afterParagraph": 4,
-          "src": "../assets/diagrams/mysql-internals/redo-vs-undo-lifecycle.png",
-          "alt": "redo 日志与 undo 日志在不同事务阶段的作用范围与生命周期对比。",
-          "caption": "redo 盯的是内存与磁盘的落差，undo 盯的是事务是否提交与老 ReadView 是否还在。",
-          "width": 2080,
-          "height": 1066
-        }
+        ]
       },
       {
         "id": "mvcc-and-readview",

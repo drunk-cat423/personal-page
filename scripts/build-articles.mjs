@@ -270,7 +270,7 @@ function renderArticle(article, index) {
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=DM+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="../site.css?v=20261010-avatar-icons">
   <link rel="stylesheet" href="../article.css?v=20261123-diagram-dialog">
-  <script type="module" src="../site.js?v=20261218-mysql-notes" async></script>
+  <script type="module" src="../site.js?v=20261218-mysql-text" async></script>
 ${animationScript}${demoAssets}${diagramAssets}  <link rel="stylesheet" href="../theme.css?v=20261029-dark-names">
 </head>
 <body data-page="post">
