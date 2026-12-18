@@ -4,10 +4,11 @@ body[data-page='post'] {
 
 .post-page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 228px;
+  grid-template-columns: minmax(0, 684px) 264px;
+  justify-content: space-between;
   align-items: start;
-  gap: clamp(28px, 4vw, 44px);
-  width: min(100%, 960px);
+  gap: clamp(44px, 6.5vw, 92px);
+  width: min(100%, 1040px);
   margin: 0 auto;
   padding: 32px 0 0;
 }
@@ -27,30 +28,72 @@ body[data-page='post'] {
 .post-sidebar-inner {
   position: sticky;
   top: 28px;
-  max-height: calc(100dvh - 56px);
-  overflow-y: auto;
-  padding: 16px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  max-height: min(440px, calc(100dvh - 140px));
+  overflow: hidden;
+  padding: 14px 10px 12px 14px;
   border: 1px solid rgb(83 125 171 / 14%);
   border-radius: 14px;
   background: rgb(253 254 254 / 90%);
   backdrop-filter: blur(10px);
   box-shadow: 0 8px 26px rgb(53 95 137 / 7%), 0 1px 2px rgb(53 95 137 / 4%);
-  scrollbar-width: thin;
-  scrollbar-color: rgb(83 125 171 / 30%) transparent;
 }
 
 .post-sidebar-inner h2 {
-  margin: 0 0 10px;
-  padding: 0 8px 10px;
+  flex: 0 0 auto;
+  margin: 0 4px 8px 0;
+  padding: 0 8px 8px;
   border-bottom: 1px solid rgb(83 125 171 / 10%);
   color: var(--heading-ink);
   font: 600 13px/1.7 var(--sans);
   letter-spacing: 0.02em;
 }
 
+.post-sidebar-inner nav {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+}
+
+.post-sidebar-inner nav::-webkit-scrollbar {
+  width: 4px;
+}
+
+.post-sidebar-inner nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.post-sidebar-inner nav::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: transparent;
+}
+
+.post-sidebar-inner:hover nav::-webkit-scrollbar-thumb,
+.post-sidebar-inner:focus-within nav::-webkit-scrollbar-thumb {
+  background: rgb(83 125 171 / 24%);
+}
+
+.post-sidebar-inner nav::-webkit-scrollbar-thumb:hover {
+  background: rgb(83 125 171 / 42%);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .post-sidebar-inner nav {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .post-sidebar-inner:hover nav,
+  .post-sidebar-inner:focus-within nav {
+    scrollbar-color: rgb(83 125 171 / 24%) transparent;
+  }
+}
+
 .post-sidebar-inner ol {
   display: grid;
-  gap: 3px;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -62,10 +105,10 @@ body[data-page='post'] {
 
 .post-sidebar-inner a {
   display: block;
-  padding: 6px 10px;
+  padding: 5px 10px;
   border-radius: 8px;
   color: #748499;
-  font: 13px/1.65 var(--serif);
+  font: 12.5px/1.55 var(--serif);
   text-decoration: none;
   overflow-wrap: anywhere;
   transition: color 160ms ease, background-color 160ms ease;
