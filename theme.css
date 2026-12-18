@@ -58,6 +58,9 @@
   background: rgb(32 45 58 / 88%);
   box-shadow: 0 12px 30px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 4%);
 }
+:root[data-theme='dark'] .post-sidebar-inner::after {
+  background: linear-gradient(to bottom, transparent, rgb(32 45 58 / 78%));
+}
 :root[data-theme='dark'] .post-sidebar-inner:hover nav::-webkit-scrollbar-thumb,
 :root[data-theme='dark'] .post-sidebar-inner:focus-within nav::-webkit-scrollbar-thumb {
   background: rgb(145 181 213 / 24%);

@@ -32,12 +32,32 @@ body[data-page='post'] {
   flex-direction: column;
   max-height: min(440px, calc(100dvh - 140px));
   overflow: hidden;
-  padding: 14px 10px 12px 14px;
+  padding: 14px 10px 10px 14px;
   border: 1px solid rgb(83 125 171 / 14%);
   border-radius: 14px;
   background: rgb(253 254 254 / 90%);
   backdrop-filter: blur(10px);
   box-shadow: 0 8px 26px rgb(53 95 137 / 7%), 0 1px 2px rgb(53 95 137 / 4%);
+}
+
+.post-sidebar-inner::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 42px;
+  pointer-events: none;
+  border-radius: 0 0 14px 14px;
+  background: linear-gradient(to bottom, transparent, rgb(253 254 254 / 72%));
+  backdrop-filter: blur(2.5px);
+  -webkit-backdrop-filter: blur(2.5px);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 68%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 68%);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.post-sidebar-inner[data-overflow-bottom='true']::after {
+  opacity: 1;
 }
 
 .post-sidebar-inner h2 {
@@ -55,6 +75,21 @@ body[data-page='post'] {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 6px;
+}
+
+.post-sidebar-inner[data-overflow-bottom='true']:not([data-overflow-top='true']) nav {
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 42px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 42px), transparent 100%);
+}
+
+.post-sidebar-inner[data-overflow-top='true'][data-overflow-bottom='true'] nav {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 42px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 42px), transparent 100%);
+}
+
+.post-sidebar-inner[data-overflow-top='true']:not([data-overflow-bottom='true']) nav {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 100%);
 }
 
 .post-sidebar-inner nav::-webkit-scrollbar {
@@ -95,7 +130,7 @@ body[data-page='post'] {
   display: grid;
   gap: 2px;
   margin: 0;
-  padding: 0;
+  padding: 2px 0 8px;
   list-style: none;
 }
 
@@ -717,7 +752,8 @@ html:has(.post-diagram-dialog[open]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .post-sidebar-inner a {
+  .post-sidebar-inner a,
+  .post-sidebar-inner::after {
     transition: none;
   }
 }

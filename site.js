@@ -315,10 +315,35 @@ function setupPostContents() {
   const headings = $$('.post-section h2[id]');
   const links = $$('.post-toc a[href^="#"], .post-sidebar a[href^="#"]');
   if (!headings.length || !links.length) return;
+  const sidebarInner = $('.post-sidebar-inner');
+  const tocNav = sidebarInner ? $('nav', sidebarInner) : null;
   let frame = 0;
   let currentId;
   const hashTarget = () => headings.find(heading => `#${heading.id}` === location.hash)?.id;
   let anchorTarget = hashTarget();
+
+  function syncTocOverflow() {
+    if (!sidebarInner || !tocNav) return;
+    const hasMoreBottom = tocNav.scrollHeight - tocNav.clientHeight - tocNav.scrollTop > 4;
+    const hasMoreTop = tocNav.scrollTop > 4;
+    sidebarInner.dataset.overflowBottom = hasMoreBottom ? 'true' : 'false';
+    sidebarInner.dataset.overflowTop = hasMoreTop ? 'true' : 'false';
+  }
+
+  function keepActiveTocVisible(id) {
+    if (!tocNav) return;
+    const active = links.find((link) => tocNav.contains(link) && link.hash === `#${id}`);
+    if (!active) return;
+    const top = active.offsetTop;
+    const bottom = top + active.offsetHeight;
+    const viewTop = tocNav.scrollTop;
+    const viewBottom = viewTop + tocNav.clientHeight;
+    if (top < viewTop + 18) {
+      tocNav.scrollTop = Math.max(0, top - 24);
+    } else if (bottom > viewBottom - 40) {
+      tocNav.scrollTop = Math.min(tocNav.scrollHeight - tocNav.clientHeight, bottom - tocNav.clientHeight + 46);
+    }
+  }
 
   function markCurrent(id) {
     if (id === currentId) return;
@@ -327,6 +352,8 @@ function setupPostContents() {
       if (link.hash === `#${id}`) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     });
+    keepActiveTocVisible(id);
+    syncTocOverflow();
   }
 
   function sync() {
@@ -370,9 +397,12 @@ function setupPostContents() {
     if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) resumeTracking();
   });
   window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('resize', schedule);
+  window.addEventListener('resize', () => { schedule(); syncTocOverflow(); }, { passive: true });
+  tocNav?.addEventListener('scroll', syncTocOverflow, { passive: true });
   window.addEventListener('hashchange', () => { anchorTarget = hashTarget(); schedule(); });
+  document.fonts?.ready?.then(syncTocOverflow);
   sync();
+  syncTocOverflow();
 }
 
 function setupReadingProgress() {
