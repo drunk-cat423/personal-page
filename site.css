@@ -1,10 +1,9 @@
 @font-face {
-  font-family: 'LXGW WenKai';
+  font-family: 'Xiaolai';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('assets/fonts/lxgw-wenkai-headings.woff2') format('woff2');
-  unicode-range: U+3002, U+4E00, U+4E0B, U+4E1C, U+4E86, U+4E8E, U+4E9B, U+4F5C, U+4F60, U+4F8B, U+4FBF, U+4FDD, U+505A, U+516C, U+5173, U+5199, U+53E5, U+5427, U+54C1, U+5728, U+5750, U+597D, U+5C0F, U+5F00, U+5F20, U+5F55, U+6211, U+6280, U+6301, U+6587, U+6700, U+672F, U+6765, U+6B22, U+6B63, U+6D3B, U+6F14, U+751F, U+7559, U+7684, U+793A, U+7AE0, U+7B7E, U+7CFB, U+8054, U+897F, U+8A00, U+8BB0, U+8BDD, U+8FCE, U+8FD1, U+8FD9, U+FF0C;
+  src: url('assets/fonts/xiaolai-site.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Excalifont';
@@ -21,10 +20,11 @@
   --blue: #537dab;
   --muted: #748499;
   --soft-blue: #eaf2fa;
-  --serif: 'Noto Serif SC', 'Songti SC', SimSun, serif;
-  --sans: 'DM Sans', 'Microsoft YaHei', sans-serif;
-  --hand: 'Excalifont', 'Segoe Print', cursive;
-  --display: 'LXGW WenKai', KaiTi, STKaiti, var(--serif);
+  --article-serif: 'Noto Serif SC', 'Songti SC', SimSun, serif;
+  --hand: 'Excalifont', 'Xiaolai', 'Microsoft YaHei', sans-serif;
+  --serif: var(--hand);
+  --sans: var(--hand);
+  --display: var(--hand);
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 28px; }
@@ -301,6 +301,7 @@ body:not([data-page='home']) .page-intro + .section-block { margin-top: 28px; }
 .reading-head, .detail-head { margin-bottom: 32px; }
 .reading-title, .detail-title { margin: 0 0 14px; font-size: 38px; font-weight: 700; line-height: 1.45; letter-spacing: .015em; }
 .reading-content, .detail-content { color: #526a81; font: 16px/2.05 var(--serif); overflow-wrap: anywhere; }
+.reading-content { font-family: var(--article-serif); }
 .reading-content p, .detail-content p { margin: 0 0 25px; }
 .reading-content h2, .detail-content h2 { margin: 36px 0 14px; color: var(--heading-ink); font: 500 22px/1.6 var(--sans); }
 .reading-content blockquote, .detail-content blockquote { margin: 30px 0; padding: 17px 24px; background: #f3f7fb; border-radius: 5px; color: #6b86a0; }

@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Build a local Xiaolai WOFF2 subset for blog post titles, headings, captions, and blockquotes."""
+"""Build a local Xiaolai WOFF2 subset for site UI and article accents."""
 
 from __future__ import annotations
 
 import argparse
 from html.parser import HTMLParser
 from pathlib import Path
+import re
+import subprocess
 import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
 POSTS_DIR = ROOT / "posts"
-OUTPUT = ROOT / "assets" / "fonts" / "xiaolai-article-headings.woff2"
+OUTPUT = ROOT / "assets" / "fonts" / "xiaolai-site.woff2"
 
 
 class ArticleTextParser(HTMLParser):
@@ -24,11 +26,16 @@ class ArticleTextParser(HTMLParser):
         self.button_depth = 0
         self.current: list[str] = []
         self.texts: list[str] = []
+        self.post_content_depth = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag = tag.lower()
         attr_map = dict(attrs)
         classes = (attr_map.get("class") or "").split()
+        if tag == "div" and (self.post_content_depth or "post-content" in classes):
+            self.post_content_depth += 1
+        self.texts.extend(value for name, value in attrs
+                          if name in {"placeholder", "title", "aria-label"} and value)
 
         if tag == "button":
             self.button_depth += 1
@@ -49,6 +56,8 @@ class ArticleTextParser(HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         tag = tag.lower()
+        if tag == "div" and self.post_content_depth:
+            self.post_content_depth -= 1
         if tag == "button":
             if self.button_depth > 0:
                 self.button_depth -= 1
@@ -72,10 +81,10 @@ class ArticleTextParser(HTMLParser):
             self.in_blockquote = False
 
     def handle_data(self, data: str) -> None:
-        if self.button_depth > 0:
-            return
         if self.in_h1 or self.in_h2 or self.in_figcaption or self.in_blockquote:
             self.current.append(data)
+        elif not self.post_content_depth or self.button_depth > 0:
+            self.texts.append(data)
 
 
 def compress_unicode_range(codepoints: list[int]) -> str:
@@ -126,10 +135,22 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"No HTML files found in {POSTS_DIR}")
 
     collected: list[str] = []
-    for post_file in post_files:
+    for post_file in [*sorted(ROOT.glob("*.html")), *post_files]:
         html = ArticleTextParser()
         html.feed(post_file.read_text(encoding="utf-8"))
         collected.extend(html.texts)
+    site_data = subprocess.check_output(
+        ["node", "--input-type=module", "-e",
+         "import { articles, works, messages } from './content.js'; "
+         "console.log(JSON.stringify([articles.map(({ title, excerpt, categoryName }) => "
+         "[title, excerpt, categoryName]), works, messages]));"],
+        cwd=ROOT, encoding="utf-8",
+    )
+    collected.append(site_data)
+    for script in sorted(ROOT.glob("*.js")):
+        if script.name != "content.js":
+            collected.extend(re.findall(r"[\u2000-\u206f\u3000-\u303f\u3400-\u9fff\uff00-\uffef]+",
+                                        script.read_text(encoding="utf-8")))
 
     requested = set("".join(collected))
     for ignored in ("\ufeff", "\r", "\n", "\t"):
@@ -141,8 +162,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     missing = sorted(set(codepoints) - source_cmap)
     if missing:
-        missing_list = ", ".join(f"U+{codepoint:04X}" for codepoint in missing)
-        parser.error(f"source font lacks required characters: {missing_list}")
+        print(f"Fallback for unsupported characters: {compress_unicode_range(missing)}")
+    codepoints = sorted(set(codepoints) & source_cmap)
 
     options = subset.Options()
     options.flavor = "woff2"
@@ -174,8 +195,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Output: {OUTPUT.relative_to(ROOT)}")
     print(f"Bytes: {len(data):,}")
     print(f"Static weight: {built_font['OS/2'].usWeightClass}")
-    print(f"Coverage: {len(codepoints)} codepoints; missing: 0")
-    print(f"Copy this unicode-range into article.css:\nunicode-range: {compress_unicode_range(codepoints)};")
+    print(f"Coverage: {len(codepoints)} codepoints")
     return 0
 
 
