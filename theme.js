@@ -20,7 +20,7 @@
     root.dataset.theme = dark ? 'dark' : 'light';
     root.style.colorScheme = root.dataset.theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = dark ? '#18232f' : '#fdfefe';
+    if (meta) meta.content = dark ? '#161618' : '#fdfefe';
     if (!button) return;
     const label = dark ? '切换到浅色模式' : '切换到深色模式';
     button.setAttribute('aria-label', label);

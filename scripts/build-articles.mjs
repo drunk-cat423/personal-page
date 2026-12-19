@@ -259,7 +259,7 @@ function renderArticle(article, index) {
 <head>
   <link rel="icon" type="image/svg+xml" href="../assets/branding/tree.svg?v=20261010-lyw-station">
   <meta charset="utf-8">
-  <script src="../theme.js?v=20261029-theme-nav"></script>
+  <script src="../theme.js?v=20261218-warm-dark"></script>
   <script src="../page-transitions.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fdfefe">
@@ -267,11 +267,11 @@ function renderArticle(article, index) {
   <title>${title} · LYW Station</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=DM+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../site.css?v=20261010-avatar-icons">
-  <link rel="stylesheet" href="../article.css?v=20261218-toc-fade">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="../site.css?v=20261218-excali-fonts">
+  <link rel="stylesheet" href="../article.css?v=20261218-excali-fonts">
   <script type="module" src="../site.js?v=20261218-toc-fade" async></script>
-${animationScript}${demoAssets}${diagramAssets}  <link rel="stylesheet" href="../theme.css?v=20261218-toc-fade">
+${animationScript}${demoAssets}${diagramAssets}  <link rel="stylesheet" href="../theme.css?v=20261218-warm-dark">
 </head>
 <body data-page="post">
   <a class="skip-link" href="#main-content">跳到主要内容</a>
